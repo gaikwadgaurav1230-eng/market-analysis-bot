@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market Analysis Pro</title>
+<style>
+body{background:#08111f;color:white;font-family:Arial;margin:0;padding:15px}
+h2{color:#36d9a0}
+.card{background:#172438;padding:18px;border-radius:12px;margin:12px 0}
+button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;width:100%;font-size:17px}
+.value{font-size:25px;font-weight:bold;margin-top:12px}
+small{color:#aabbd0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+canvas{width:100%;height:180px}
+</style>
+</head>
+<body>
+<h2>MARKET ANALYSIS PRO</h2>
+<small>1 Minute Educational Simulator</small>
+
+<div class="card">
+<small>LOCAL TIME</small>
+<div class="value" id="clock">--</div>
+</div>
+
+<div class="card">
+<h3>Sample Market Chart</h3>
+<canvas id="chart"></canvas>
+<small>Illustrative sample data only</small>
+</div>
+
+<div class="grid">
+<div class="card"><small>RSI (14)</small><div class="value" id="rsi">--</div></div>
+<div class="card"><small>EMA 9</small><div class="value" id="ema9">--</div></div>
+<div class="card"><small>EMA 21</small><div class="value" id="ema21">--</div></div>
+<div class="card"><small>MACD</small><div class="value" id="macd">--</div></div>
+</div>
+
+<div class="card">
+<h3>Market Analysis</h3>
+<div class="value" id="trend">WAIT</div>
+<p id="reason">Waiting...</p>
+</div>
+
+<div class="card">
+<button onclick="generate()">Generate New Sample</button>
+<p id="updated"></p>
+</div>
+
+<div class="card">
+<h3>Important Notice</h3>
+<p>Educational simulator only. Uses random sample data, not live Quotex data. No real-money trading signals or guaranteed accuracy.</p>
+</div>
+
+<script>
+let prices=[];
+
+function ema(a,n){
+let k=2/(n+1),v=a[0];
+for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
+return v;
+}
+
+function rsi(a){
+let g=0,l=0;
+for(let i=a.length-14;i<a.length;i++){
+let d=a[i]-a[i-1];
+if(d>0)g+=d;else l-=d;
+}
+return l===0?100:100-100/(1+g/l);
+}
+
+function generate(){
+prices=[];
+let p=100;
+for(let i=0;i<100;i++){
+p+=(Math.random()-.49)*2;
+prices.push(p);
+}
+
+let e9=ema(prices,9);
+let e21=ema(prices,21);
+let r=rsi(prices);
+let m=ema(prices,12)-ema(prices,26);
+
+document.getElementById("rsi").textContent=r.toFixed(2);
+document.getElementById("ema9").textContent=e9.toFixed(3);
+document.getElementById("ema21").textContent=e21.toFixed(3);
+document.getElementById("macd").textContent=m.toFixed(4);
+
+let trend="WAIT",reason="Indicators do not agree.";
+if(e9>e21&&m>0&&r>=40&&r<=60){
+trend="UP TREND";reason="Sample indicators align upward.";
+}
+if(e9<e21&&m<0&&r>=40&&r<=60){
+trend="DOWN TREND";reason="Sample indicators align downward.";
+}
+
+document.getElementById("trend").textContent=trend;
+document.getElementById("reason").textContent=reason;
+document.getElementById("updated").textContent="Updated: "+new Date().toLocaleTimeString();
+
+draw();
+}
+
+function draw(){
+let c=document.getElementById("chart");
+let x=c.getContext("2d");
+c.width=c.clientWidth*2;c.height=360;
+let min=Math.min(...prices),max=Math.max(...prices);
+x.clearRect(0,0,c.width,c.height);
+x.strokeStyle="#35d9a0";x.lineWidth=3;
+x.beginPath();
+prices.forEach((p,i)=>{
+let px=i*c.width/99;
+let py=c.height-(p-min)/(max-min)*c.height;
+if(i===0)x.moveTo(px,py);else x.lineTo(px,py);
+});
+x.stroke();
+}
+
+setInterval(()=>{
+document.getElementById("clock").textContent=new Date().toLocaleTimeString();
+},1000);
+
+window.onresize=()=>{if(prices.length)draw()};
+generate();
+</script>
+</body>
+</html>
