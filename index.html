@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="en"
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,17 +7,18 @@
 <style>
 body{background:#08111f;color:white;font-family:Arial;margin:0;padding:15px}
 h2{color:#36d9a0}
-.card{background:#172438;padding:18px;border-radius:12px;margin:12px 0}
-button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;width:100%;font-size:17px}
-.value{font-size:25px;font-weight:bold;margin-top:12px}
+.card{background:#172438;padding:16px;border-radius:12px;margin:12px 0}
+.value{font-size:24px;font-weight:bold;margin-top:10px}
 small{color:#aabbd0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-canvas{width:100%;height:180px}
+canvas{width:100%;height:260px}
+button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;width:100%;font-size:16px}
 </style>
 </head>
 <body>
+
 <h2>MARKET ANALYSIS PRO</h2>
-<small>1 Minute Educational Simulator</small>
+<small>Educational Candlestick Simulator</small>
 
 <div class="card">
 <small>LOCAL TIME</small>
@@ -26,9 +26,9 @@ canvas{width:100%;height:180px}
 </div>
 
 <div class="card">
-<h3>Sample Market Chart</h3>
+<h3>Candlestick Chart</h3>
 <canvas id="chart"></canvas>
-<small>Illustrative sample data only</small>
+<small>Green = Up | Red = Down</small>
 </div>
 
 <div class="grid">
@@ -51,11 +51,11 @@ canvas{width:100%;height:180px}
 
 <div class="card">
 <h3>Important Notice</h3>
-<p>Educational simulator only. Uses random sample data, not live Quotex data. No real-money trading signals or guaranteed accuracy.</p>
+<p>Educational simulator only. Uses random sample data, not live market data. No real-money trading signals or guaranteed accuracy.</p>
 </div>
 
 <script>
-let prices=[];
+let candles=[];
 
 function ema(a,n){
 let k=2/(n+1),v=a[0];
@@ -73,13 +73,19 @@ return l===0?100:100-100/(1+g/l);
 }
 
 function generate(){
-prices=[];
+candles=[];
 let p=100;
-for(let i=0;i<100;i++){
-p+=(Math.random()-.49)*2;
-prices.push(p);
+
+for(let i=0;i<40;i++){
+let open=p;
+let close=open+(Math.random()-.5)*3;
+let high=Math.max(open,close)+Math.random();
+let low=Math.min(open,close)-Math.random();
+candles.push({open,close,high,low});
+p=close;
 }
 
+let prices=candles.map(c=>c.close);
 let e9=ema(prices,9);
 let e21=ema(prices,21);
 let r=rsi(prices);
@@ -90,12 +96,16 @@ document.getElementById("ema9").textContent=e9.toFixed(3);
 document.getElementById("ema21").textContent=e21.toFixed(3);
 document.getElementById("macd").textContent=m.toFixed(4);
 
-let trend="WAIT",reason="Indicators do not agree.";
-if(e9>e21&&m>0&&r>=40&&r<=60){
-trend="UP TREND";reason="Sample indicators align upward.";
+let trend="WAIT";
+let reason="Sample indicators do not agree.";
+
+if(e9>e21 && m>0){
+trend="UP TREND";
+reason="Sample EMA and MACD show upward movement.";
 }
-if(e9<e21&&m<0&&r>=40&&r<=60){
-trend="DOWN TREND";reason="Sample indicators align downward.";
+if(e9<e21 && m<0){
+trend="DOWN TREND";
+reason="Sample EMA and MACD show downward movement.";
 }
 
 document.getElementById("trend").textContent=trend;
@@ -108,24 +118,46 @@ draw();
 function draw(){
 let c=document.getElementById("chart");
 let x=c.getContext("2d");
-c.width=c.clientWidth*2;c.height=360;
-let min=Math.min(...prices),max=Math.max(...prices);
-x.clearRect(0,0,c.width,c.height);
-x.strokeStyle="#35d9a0";x.lineWidth=3;
+let w=c.clientWidth;
+c.width=w*2;
+c.height=520;
+x.scale(2,2);
+
+let all=candles.flatMap(v=>[v.high,v.low]);
+let min=Math.min(...all);
+let max=Math.max(...all);
+let range=max-min||1;
+let h=250;
+let gap=w/40;
+
+candles.forEach((v,i)=>{
+let cx=i*gap+gap/2;
+let yHigh=10+(max-v.high)/range*h;
+let yLow=10+(max-v.low)/range*h;
+let yOpen=10+(max-v.open)/range*h;
+let yClose=10+(max-v.close)/range*h;
+let green=v.close>=v.open;
+
+x.strokeStyle=green?"#36d9a0":"#ff5c70";
+x.fillStyle=green?"#36d9a0":"#ff5c70";
+x.lineWidth=1.5;
+
 x.beginPath();
-prices.forEach((p,i)=>{
-let px=i*c.width/99;
-let py=c.height-(p-min)/(max-min)*c.height;
-if(i===0)x.moveTo(px,py);else x.lineTo(px,py);
-});
+x.moveTo(cx,yHigh);
+x.lineTo(cx,yLow);
 x.stroke();
+
+let top=Math.min(yOpen,yClose);
+let height=Math.max(2,Math.abs(yClose-yOpen));
+x.fillRect(cx-2.5,top,5,height);
+});
 }
 
 setInterval(()=>{
 document.getElementById("clock").textContent=new Date().toLocaleTimeString();
 },1000);
 
-window.onresize=()=>{if(prices.length)draw()};
+window.onresize=draw;
 generate();
 </script>
 </body>
