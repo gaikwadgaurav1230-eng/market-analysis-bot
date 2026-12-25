@@ -3,117 +3,164 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Market Analysis Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Market Analysis Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body{background:#08111f;color:white;font-family:Arial;margin:0;padding:15px}
-h2{color:#36d9a0}
-.card{background:#172438;padding:16px;border-radius:12px;margin:12px 0}
-select,button{width:100%;padding:13px;border:0;border-radius:8px;font-size:16px}
-select{background:#263a52;color:white}
-button{background:#16a77b;color:white;font-weight:bold}
-.value{font-size:26px;font-weight:bold;margin-top:10px}
-.timer{font-size:52px;text-align:center;color:#36d9a0;font-weight:bold}
-small{color:#aabbd0}
-.notice{font-size:13px;color:#ffd479;line-height:1.5}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#07111f;color:#edf5ff;font-family:Arial}
+header{text-align:center}
+h1{color:#35d9ff}
+.panel{background:#122139;border:1px solid #29415f;border-radius:13px;padding:15px;margin:13px 0}
+select,button{width:100%;padding:13px;border-radius:8px;border:1px solid #45617f;background:#09172a;color:white;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:#09172a;padding:14px;border-radius:9px}
+.metric small{color:#a9bfd8}
+.metric strong{display:block;font-size:20px;margin-top:8px}
+#trend{text-align:center;font-size:23px;font-weight:bold;padding:15px;background:#09172a;border-radius:10px}
+#timer{text-align:center;color:#35d9ff;font-size:34px;font-weight:bold}
+.note{color:#a9bfd8;font-size:12px;line-height:1.6}
+canvas{width:100%!important}
 </style>
 </head>
 <body>
+<header>
+<h1>LIVE MARKET ANALYSIS PRO</h1>
+<p>Educational market dashboard</p>
+</header>
 
-<h2>MARKET ANALYSIS PRO</h2>
-<small>60 SECOND EDUCATIONAL DEMO</small>
-
-<div class="card">
-<small>SELECT PAIR</small>
-<select id="pair">
-<option>EUR/USD</option>
-<option>GBP/USD</option>
-<option>USD/JPY</option>
-<option>EUR/JPY</option>
-<option>AUD/USD</option>
-<option>USD/CHF</option>
-<option>USD/CAD</option>
-<option>NZD/USD</option>
-<option>XAU/USD Gold</option>
-<option>BTC/USD</option>
+<div class="panel">
+<select id="symbol">
+<option value="BTCUSDT">BTC / USDT</option>
+<option value="ETHUSDT">ETH / USDT</option>
+<option value="BNBUSDT">BNB / USDT</option>
+<option value="SOLUSDT">SOL / USDT</option>
+<option value="XRPUSDT">XRP / USDT</option>
 </select>
 </div>
 
-<div class="card">
-<small>DEMO COUNTDOWN</small>
-<div class="timer" id="timer">01:00</div>
-<p id="status" style="text-align:center">Demo timer running</p>
+<div class="panel">
+<p>Live Price (Binance public market data)</p>
+<h2 id="price">Loading...</h2>
+<p id="status">Connecting...</p>
 </div>
 
-<div class="card">
-<small>SELECTED PAIR</small>
-<div class="value" id="selected">EUR/USD</div>
+<div class="panel">
+<p>Market Candlestick Chart (1 Minute)</p>
+<canvas id="chart"></canvas>
 </div>
 
-<div class="card">
-<small>DEMO ANALYSIS STATUS</small>
-<div class="value" id="analysis">WAIT</div>
-<p id="message">Educational timer. No market prediction.</p>
+<div class="panel">
+<div class="grid">
+<div class="metric"><small>RSI (14)</small><strong id="rsi">--</strong></div>
+<div class="metric"><small>EMA 9</small><strong id="ema9">--</strong></div>
+<div class="metric"><small>EMA 21</small><strong id="ema21">--</strong></div>
+<div class="metric"><small>MACD (12,26,9)</small><strong id="macd">--</strong></div>
+</div>
 </div>
 
-<div class="card">
-<button onclick="restart()">Restart 60 Seconds</button>
+<div class="panel">
+<p>Educational Trend Observation</p>
+<div id="trend">WAIT</div>
+<p id="reason" class="note">Waiting for market data...</p>
 </div>
 
-<div class="card">
-<h3>Important Notice</h3>
-<p class="notice">
-This is a demo countdown and educational interface only.
-It does not access Quotex OTC data, generate real trading signals,
-or predict market direction.
+<div class="panel">
+<p style="text-align:center">Next Analysis Refresh</p>
+<div id="timer">60</div>
+</div>
+
+<p class="note">
+Data source: Binance public spot market API. This is not Quotex OTC data.
+Trend observations are educational, not trading instructions or guaranteed predictions.
 </p>
-</div>
 
 <script>
-let seconds=60;
-let timerId=null;
+const $=id=>document.getElementById(id);
+let chart=null, seconds=60, busy=false;
 
-const pair=document.getElementById("pair");
-
-pair.addEventListener("change",()=>{
-document.getElementById("selected").textContent=pair.value;
-});
-
-function showTime(){
-let m=Math.floor(seconds/60);
-let s=seconds%60;
-document.getElementById("timer").textContent=
-String(m).padStart(2,"0")+":"+
-String(s).padStart(2,"0");
+function ema(values,period){
+ let k=2/(period+1), result=values[0];
+ for(let i=1;i<values.length;i++) result=values[i]*k+result*(1-k);
+ return result;
 }
-
-function tick(){
-seconds--;
-showTime();
-
-if(seconds<=0){
-clearInterval(timerId);
-document.getElementById("status").textContent="Demo cycle completed";
-document.getElementById("analysis").textContent="WAIT";
-document.getElementById("message").textContent=
-"Demo complete. No trading signal generated.";
-timerId=setTimeout(restart,1000);
+function rsi(values){
+ let gains=0,losses=0;
+ for(let i=values.length-14;i<values.length;i++){
+  let d=values[i]-values[i-1];
+  if(d>0)gains+=d; else losses-=d;
+ }
+ if(losses===0)return 100;
+ return 100-100/(1+(gains/14)/(losses/14));
 }
+function macd(values){
+ let line=values.map((_,i)=>ema(values.slice(0,i+1),12)-ema(values.slice(0,i+1),26));
+ return line[line.length-1]-ema(line.slice(-9),9);
 }
+async function load(){
+ if(busy)return;
+ busy=true;
+ try{
+  const symbol=$("symbol").value;
+  const url="https://api.binance.com/api/v3/klines?symbol="+symbol+"&interval=1m&limit=100";
+  const response=await fetch(url);
+  if(!response.ok)throw Error("Market data unavailable");
+  const rows=await response.json();
+  if(!Array.isArray(rows)||rows.length<30)throw Error("Insufficient data");
 
-function restart(){
-clearInterval(timerId);
-clearTimeout(timerId);
-seconds=60;
-showTime();
-document.getElementById("status").textContent="Demo timer running";
-document.getElementById("analysis").textContent="WAIT";
-document.getElementById("message").textContent=
-"Educational timer. No market prediction.";
-timerId=setInterval(tick,1000);
+  const close=rows.map(x=>Number(x[4]));
+  const labels=rows.map(x=>new Date(x[0]).toLocaleTimeString());
+  const fast=ema(close,9), slow=ema(close,21);
+  const rv=rsi(close), mv=macd(close);
+  const last=close[close.length-1];
+
+  $("price").textContent=last.toLocaleString("en-US",{maximumFractionDigits:6});
+  $("status").textContent="LIVE DATA • "+new Date().toLocaleTimeString();
+  $("rsi").textContent=rv.toFixed(2);
+  $("ema9").textContent=fast.toFixed(5);
+  $("ema21").textContent=slow.toFixed(5);
+  $("macd").textContent=mv.toFixed(6);
+
+  const bullish=fast>slow&&mv>0&&rv>50;
+  const bearish=fast<slow&&mv<0&&rv<50;
+  $("trend").textContent=bullish?"UP TREND":bearish?"DOWN TREND":"WAIT";
+  $("reason").textContent="Educational observation from EMA, MACD and RSI. It does not predict the next candle.";
+
+  const candleData=rows.map(x=>({
+   x:new Date(x[0]).toLocaleTimeString(),
+   o:Number(x[1]),h:Number(x[2]),l:Number(x[3]),c:Number(x[4])
+  }));
+  if(chart)chart.destroy();
+  chart=new Chart($("chart"),{
+   type:"line",
+   data:{labels,datasets:[{
+    label:symbol+" close price",
+    data:close,
+    borderColor:"#35d9ff",
+    pointRadius:0,
+    borderWidth:2
+   }]},
+   options:{responsive:true,animation:false,
+    plugins:{legend:{labels:{color:"white"}}},
+    scales:{
+     x:{ticks:{color:"#a9bfd8",maxTicksLimit:6}},
+     y:{ticks:{color:"#a9bfd8"}}
+    }}
+  });
+  seconds=60;
+ }catch(e){
+  $("status").textContent="OFFLINE: "+e.message;
+  $("trend").textContent="WAIT";
+  $("reason").textContent="No verified live data. Check connection or try again.";
+ }finally{busy=false;}
 }
-
-restart();
+$("symbol").addEventListener("change",load);
+setInterval(()=>{
+ seconds--;
+ if(seconds<=0){seconds=60;load();}
+ $("timer").textContent=seconds;
+},1000);
+load();
 </script>
 </body>
 </html>
