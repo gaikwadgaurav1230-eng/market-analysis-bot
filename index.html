@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,20 +6,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Analysis Pro</title>
 <style>
-body{background:#08111f;color:white;font-family:Arial;margin:0;padding:15px}
+*{box-sizing:border-box}
+body{background:#08111f;color:white;font-family:Arial;margin:0;padding:14px}
 h2{color:#36d9a0}
-.card{background:#172438;padding:16px;border-radius:12px;margin:12px 0}
-.value{font-size:24px;font-weight:bold;margin-top:10px}
-small{color:#aabbd0}
+.card{background:#172438;padding:15px;border-radius:12px;margin:12px 0}
+select,button{width:100%;padding:13px;border:0;border-radius:8px;font-size:16px}
+select{background:#263a52;color:white}
+button{background:#16a77b;color:white;font-weight:bold}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-canvas{width:100%;height:260px}
-button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;width:100%;font-size:16px}
+.value{font-size:22px;font-weight:bold;margin-top:10px}
+small{color:#aabbd0}
+canvas{width:100%;height:240px}
+.notice{color:#ffd479;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
 
 <h2>MARKET ANALYSIS PRO</h2>
-<small>Educational Candlestick Simulator</small>
+<small>ALL PAIRS - EDUCATIONAL SIMULATOR</small>
+
+<div class="card">
+<small>SELECT MARKET PAIR</small>
+<select id="pair" onchange="generate()">
+<optgroup label="Forex">
+<option>EUR/USD</option>
+<option>GBP/USD</option>
+<option>USD/JPY</option>
+<option>USD/CHF</option>
+<option>AUD/USD</option>
+<option>USD/CAD</option>
+<option>NZD/USD</option>
+<option>EUR/JPY</option>
+<option>GBP/JPY</option>
+<option>EUR/GBP</option>
+</optgroup>
+<optgroup label="Gold and Commodities">
+<option>XAU/USD (Gold)</option>
+<option>XAG/USD (Silver)</option>
+</optgroup>
+<optgroup label="Crypto">
+<option>BTC/USD</option>
+<option>ETH/USD</option>
+<option>LTC/USD</option>
+</optgroup>
+</select>
+</div>
 
 <div class="card">
 <small>LOCAL TIME</small>
@@ -26,7 +58,7 @@ button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;wi
 </div>
 
 <div class="card">
-<h3>Candlestick Chart</h3>
+<h3 id="chartTitle">EUR/USD Chart</h3>
 <canvas id="chart"></canvas>
 <small>Green = Up | Red = Down</small>
 </div>
@@ -39,7 +71,7 @@ button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;wi
 </div>
 
 <div class="card">
-<h3>Market Analysis</h3>
+<h3>Educational Analysis</h3>
 <div class="value" id="trend">WAIT</div>
 <p id="reason">Waiting...</p>
 </div>
@@ -50,8 +82,11 @@ button{background:#16a77b;color:white;padding:14px;border:0;border-radius:8px;wi
 </div>
 
 <div class="card">
-<h3>Important Notice</h3>
-<p>Educational simulator only. Uses random sample data, not live market data. No real-money trading signals or guaranteed accuracy.</p>
+<h3>Data Information</h3>
+<p class="notice">
+This is an educational simulator. All chart values are randomly generated sample data.
+It does not connect to Quotex or provide live prices, OTC data, trading signals or guaranteed predictions.
+</p>
 </div>
 
 <script>
@@ -67,7 +102,8 @@ function rsi(a){
 let g=0,l=0;
 for(let i=a.length-14;i<a.length;i++){
 let d=a[i]-a[i-1];
-if(d>0)g+=d;else l-=d;
+if(d>0)g+=d;
+else l-=d;
 }
 return l===0?100:100-100/(1+g/l);
 }
@@ -91,6 +127,9 @@ let e21=ema(prices,21);
 let r=rsi(prices);
 let m=ema(prices,12)-ema(prices,26);
 
+document.getElementById("chartTitle").textContent=
+document.getElementById("pair").value+" Sample Chart";
+
 document.getElementById("rsi").textContent=r.toFixed(2);
 document.getElementById("ema9").textContent=e9.toFixed(3);
 document.getElementById("ema21").textContent=e21.toFixed(3);
@@ -110,7 +149,8 @@ reason="Sample EMA and MACD show downward movement.";
 
 document.getElementById("trend").textContent=trend;
 document.getElementById("reason").textContent=reason;
-document.getElementById("updated").textContent="Updated: "+new Date().toLocaleTimeString();
+document.getElementById("updated").textContent=
+"Sample generated: "+new Date().toLocaleTimeString();
 
 draw();
 }
@@ -120,41 +160,41 @@ let c=document.getElementById("chart");
 let x=c.getContext("2d");
 let w=c.clientWidth;
 c.width=w*2;
-c.height=520;
+c.height=480;
 x.scale(2,2);
 
 let all=candles.flatMap(v=>[v.high,v.low]);
 let min=Math.min(...all);
 let max=Math.max(...all);
 let range=max-min||1;
-let h=250;
+let h=220;
 let gap=w/40;
 
 candles.forEach((v,i)=>{
 let cx=i*gap+gap/2;
-let yHigh=10+(max-v.high)/range*h;
-let yLow=10+(max-v.low)/range*h;
-let yOpen=10+(max-v.open)/range*h;
-let yClose=10+(max-v.close)/range*h;
-let green=v.close>=v.open;
+let yh=10+(max-v.high)/range*h;
+let yl=10+(max-v.low)/range*h;
+let yo=10+(max-v.open)/range*h;
+let yc=10+(max-v.close)/range*h;
+let color=v.close>=v.open?"#36d9a0":"#ff5c70";
 
-x.strokeStyle=green?"#36d9a0":"#ff5c70";
-x.fillStyle=green?"#36d9a0":"#ff5c70";
+x.strokeStyle=color;
+x.fillStyle=color;
 x.lineWidth=1.5;
-
 x.beginPath();
-x.moveTo(cx,yHigh);
-x.lineTo(cx,yLow);
+x.moveTo(cx,yh);
+x.lineTo(cx,yl);
 x.stroke();
 
-let top=Math.min(yOpen,yClose);
-let height=Math.max(2,Math.abs(yClose-yOpen));
+let top=Math.min(yo,yc);
+let height=Math.max(2,Math.abs(yc-yo));
 x.fillRect(cx-2.5,top,5,height);
 });
 }
 
 setInterval(()=>{
-document.getElementById("clock").textContent=new Date().toLocaleTimeString();
+document.getElementById("clock").textContent=
+new Date().toLocaleTimeString();
 },1000);
 
 window.onresize=draw;
