@@ -6,199 +6,114 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Market Analysis Pro</title>
 <style>
-*{box-sizing:border-box}
-body{background:#08111f;color:white;font-family:Arial;margin:0;padding:14px}
+body{background:#08111f;color:white;font-family:Arial;margin:0;padding:15px}
 h2{color:#36d9a0}
-.card{background:#172438;padding:15px;border-radius:12px;margin:12px 0}
+.card{background:#172438;padding:16px;border-radius:12px;margin:12px 0}
 select,button{width:100%;padding:13px;border:0;border-radius:8px;font-size:16px}
 select{background:#263a52;color:white}
 button{background:#16a77b;color:white;font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.value{font-size:22px;font-weight:bold;margin-top:10px}
+.value{font-size:26px;font-weight:bold;margin-top:10px}
+.timer{font-size:52px;text-align:center;color:#36d9a0;font-weight:bold}
 small{color:#aabbd0}
-canvas{width:100%;height:240px}
-.notice{color:#ffd479;font-size:13px;line-height:1.5}
+.notice{font-size:13px;color:#ffd479;line-height:1.5}
 </style>
 </head>
 <body>
 
 <h2>MARKET ANALYSIS PRO</h2>
-<small>ALL PAIRS - EDUCATIONAL SIMULATOR</small>
+<small>60 SECOND EDUCATIONAL DEMO</small>
 
 <div class="card">
-<small>SELECT MARKET PAIR</small>
-<select id="pair" onchange="generate()">
-<optgroup label="Forex">
+<small>SELECT PAIR</small>
+<select id="pair">
 <option>EUR/USD</option>
 <option>GBP/USD</option>
 <option>USD/JPY</option>
-<option>USD/CHF</option>
+<option>EUR/JPY</option>
 <option>AUD/USD</option>
+<option>USD/CHF</option>
 <option>USD/CAD</option>
 <option>NZD/USD</option>
-<option>EUR/JPY</option>
-<option>GBP/JPY</option>
-<option>EUR/GBP</option>
-</optgroup>
-<optgroup label="Gold and Commodities">
-<option>XAU/USD (Gold)</option>
-<option>XAG/USD (Silver)</option>
-</optgroup>
-<optgroup label="Crypto">
+<option>XAU/USD Gold</option>
 <option>BTC/USD</option>
-<option>ETH/USD</option>
-<option>LTC/USD</option>
-</optgroup>
 </select>
 </div>
 
 <div class="card">
-<small>LOCAL TIME</small>
-<div class="value" id="clock">--</div>
+<small>DEMO COUNTDOWN</small>
+<div class="timer" id="timer">01:00</div>
+<p id="status" style="text-align:center">Demo timer running</p>
 </div>
 
 <div class="card">
-<h3 id="chartTitle">EUR/USD Chart</h3>
-<canvas id="chart"></canvas>
-<small>Green = Up | Red = Down</small>
-</div>
-
-<div class="grid">
-<div class="card"><small>RSI (14)</small><div class="value" id="rsi">--</div></div>
-<div class="card"><small>EMA 9</small><div class="value" id="ema9">--</div></div>
-<div class="card"><small>EMA 21</small><div class="value" id="ema21">--</div></div>
-<div class="card"><small>MACD</small><div class="value" id="macd">--</div></div>
+<small>SELECTED PAIR</small>
+<div class="value" id="selected">EUR/USD</div>
 </div>
 
 <div class="card">
-<h3>Educational Analysis</h3>
-<div class="value" id="trend">WAIT</div>
-<p id="reason">Waiting...</p>
+<small>DEMO ANALYSIS STATUS</small>
+<div class="value" id="analysis">WAIT</div>
+<p id="message">Educational timer. No market prediction.</p>
 </div>
 
 <div class="card">
-<button onclick="generate()">Generate New Sample</button>
-<p id="updated"></p>
+<button onclick="restart()">Restart 60 Seconds</button>
 </div>
 
 <div class="card">
-<h3>Data Information</h3>
+<h3>Important Notice</h3>
 <p class="notice">
-This is an educational simulator. All chart values are randomly generated sample data.
-It does not connect to Quotex or provide live prices, OTC data, trading signals or guaranteed predictions.
+This is a demo countdown and educational interface only.
+It does not access Quotex OTC data, generate real trading signals,
+or predict market direction.
 </p>
 </div>
 
 <script>
-let candles=[];
+let seconds=60;
+let timerId=null;
 
-function ema(a,n){
-let k=2/(n+1),v=a[0];
-for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
-return v;
-}
+const pair=document.getElementById("pair");
 
-function rsi(a){
-let g=0,l=0;
-for(let i=a.length-14;i<a.length;i++){
-let d=a[i]-a[i-1];
-if(d>0)g+=d;
-else l-=d;
-}
-return l===0?100:100-100/(1+g/l);
-}
-
-function generate(){
-candles=[];
-let p=100;
-
-for(let i=0;i<40;i++){
-let open=p;
-let close=open+(Math.random()-.5)*3;
-let high=Math.max(open,close)+Math.random();
-let low=Math.min(open,close)-Math.random();
-candles.push({open,close,high,low});
-p=close;
-}
-
-let prices=candles.map(c=>c.close);
-let e9=ema(prices,9);
-let e21=ema(prices,21);
-let r=rsi(prices);
-let m=ema(prices,12)-ema(prices,26);
-
-document.getElementById("chartTitle").textContent=
-document.getElementById("pair").value+" Sample Chart";
-
-document.getElementById("rsi").textContent=r.toFixed(2);
-document.getElementById("ema9").textContent=e9.toFixed(3);
-document.getElementById("ema21").textContent=e21.toFixed(3);
-document.getElementById("macd").textContent=m.toFixed(4);
-
-let trend="WAIT";
-let reason="Sample indicators do not agree.";
-
-if(e9>e21 && m>0){
-trend="UP TREND";
-reason="Sample EMA and MACD show upward movement.";
-}
-if(e9<e21 && m<0){
-trend="DOWN TREND";
-reason="Sample EMA and MACD show downward movement.";
-}
-
-document.getElementById("trend").textContent=trend;
-document.getElementById("reason").textContent=reason;
-document.getElementById("updated").textContent=
-"Sample generated: "+new Date().toLocaleTimeString();
-
-draw();
-}
-
-function draw(){
-let c=document.getElementById("chart");
-let x=c.getContext("2d");
-let w=c.clientWidth;
-c.width=w*2;
-c.height=480;
-x.scale(2,2);
-
-let all=candles.flatMap(v=>[v.high,v.low]);
-let min=Math.min(...all);
-let max=Math.max(...all);
-let range=max-min||1;
-let h=220;
-let gap=w/40;
-
-candles.forEach((v,i)=>{
-let cx=i*gap+gap/2;
-let yh=10+(max-v.high)/range*h;
-let yl=10+(max-v.low)/range*h;
-let yo=10+(max-v.open)/range*h;
-let yc=10+(max-v.close)/range*h;
-let color=v.close>=v.open?"#36d9a0":"#ff5c70";
-
-x.strokeStyle=color;
-x.fillStyle=color;
-x.lineWidth=1.5;
-x.beginPath();
-x.moveTo(cx,yh);
-x.lineTo(cx,yl);
-x.stroke();
-
-let top=Math.min(yo,yc);
-let height=Math.max(2,Math.abs(yc-yo));
-x.fillRect(cx-2.5,top,5,height);
+pair.addEventListener("change",()=>{
+document.getElementById("selected").textContent=pair.value;
 });
+
+function showTime(){
+let m=Math.floor(seconds/60);
+let s=seconds%60;
+document.getElementById("timer").textContent=
+String(m).padStart(2,"0")+":"+
+String(s).padStart(2,"0");
 }
 
-setInterval(()=>{
-document.getElementById("clock").textContent=
-new Date().toLocaleTimeString();
-},1000);
+function tick(){
+seconds--;
+showTime();
 
-window.onresize=draw;
-generate();
+if(seconds<=0){
+clearInterval(timerId);
+document.getElementById("status").textContent="Demo cycle completed";
+document.getElementById("analysis").textContent="WAIT";
+document.getElementById("message").textContent=
+"Demo complete. No trading signal generated.";
+timerId=setTimeout(restart,1000);
+}
+}
+
+function restart(){
+clearInterval(timerId);
+clearTimeout(timerId);
+seconds=60;
+showTime();
+document.getElementById("status").textContent="Demo timer running";
+document.getElementById("analysis").textContent="WAIT";
+document.getElementById("message").textContent=
+"Educational timer. No market prediction.";
+timerId=setInterval(tick,1000);
+}
+
+restart();
 </script>
 </body>
 </html>
